@@ -1,0 +1,13 @@
+{
+  "name": "hackathon-prep-jiya",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "node scripts/preview.mjs app",
+    "test": "node --test",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/preview.mjs dist"
+  }
+}

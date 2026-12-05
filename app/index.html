@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Build a clash-free schedule for a campus activity day.">
+  <title>Campus Relay — plan your day</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to planner</a>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>Campus Relay</a>
+      <span class="demo-label">Sample event day</span>
+    </div>
+  </header>
+
+  <main class="shell" id="main">
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">Plan your campus day.</h1>
+      <p>Choose what matters most. Get a schedule with time to walk between venues.</p>
+      <fieldset class="preferences">
+        <legend>What’s your priority?</legend>
+        <div id="preferences" class="choices"></div>
+      </fieldset>
+    </section>
+
+    <section class="next-panel" aria-labelledby="next-heading">
+      <div class="next-details">
+        <p class="next-label">Next recommendation</p>
+        <h2 id="next-heading" tabindex="-1" aria-describedby="next-reason"></h2>
+        <p id="next-meta" class="next-meta"></p>
+        <p id="next-reason" class="next-reason"></p>
+      </div>
+      <div class="check-in">
+        <p id="sample-position" class="sample-position"></p>
+        <fieldset id="check-in" class="check-in-options">
+          <legend id="check-in-question"></legend>
+          <div class="check-in-actions">
+            <button class="primary-button" type="button" data-answer="yes">Yes</button>
+            <button type="button" data-answer="no">No</button>
+            <button type="button" data-answer="skip">Skip</button>
+          </div>
+        </fieldset>
+        <div id="check-in-complete" hidden>
+          <p id="check-in-status" role="status"></p>
+          <button id="check-in-reset" type="button">Reset check-in</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="board">
+      <section class="panel agenda" aria-labelledby="agenda-heading">
+        <div class="panel-head">
+          <h2 id="agenda-heading">Rest of your agenda</h2>
+          <p id="summary" role="status"></p>
+        </div>
+        <ol class="event-list agenda-list" id="agenda"></ol>
+        <p class="panel-note" id="travel-note"></p>
+      </section>
+
+      <section class="panel catalogue" aria-labelledby="catalogue-heading">
+        <div class="panel-head">
+          <h2 id="catalogue-heading">All sessions</h2>
+          <p id="catalogue-count"></p>
+        </div>
+        <ol class="event-list" id="catalogue"></ol>
+      </section>
+    </div>
+    <noscript><p>Enable JavaScript to generate a schedule.</p></noscript>
+  </main>
+</body>
+</html>

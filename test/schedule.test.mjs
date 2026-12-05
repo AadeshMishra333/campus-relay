@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { events } from '../app/events.js';
+import { makePlan, planFromCheckIn } from '../app/schedule.js';
+
+const ids = (plan) => plan.map(({ id }) => id);
+
+test('switching priorities changes the whole schedule using the same catalogue', () => {
+  assert.deepEqual(ids(makePlan(events, 'build')), ['prototype', 'deploy', 'portfolio', 'club']);
+  assert.deepEqual(ids(makePlan(events, 'community')), ['prototype', 'design', 'open-demo', 'club']);
+  assert.deepEqual(ids(makePlan(events, 'career')), ['mentor', 'deploy', 'portfolio', 'club']);
+});
+
+test('a 10-minute trip fits, a 9-minute trip fails, and staying put takes no travel time', () => {
+  const first = { id: 'first', start: 10, end: 60, location: 'Lab', track: 'build' };
+  const next = { id: 'next', start: 70, end: 85, location: 'Hall', track: 'build' };
+  assert.deepEqual(ids(makePlan([next, first], 'build')), ['first', 'next']);
+  assert.deepEqual(ids(makePlan([first, { ...next, start: 69 }], 'build')), ['first']);
+  assert.deepEqual(ids(makePlan([first, { ...next, start: 60, location: 'Lab' }], 'build')), ['first', 'next']);
+});
+
+test('an empty catalogue produces an empty plan', () => {
+  assert.deepEqual(makePlan([], 'build'), []);
+});
+
+test('the 11:00 check-in changes the next session when a break makes the walk too late', () => {
+  const position = { time: 660, location: 'Maker Lab' };
+  const before = planFromCheckIn(events, 'community', position, false);
+  assert.equal(before.next.id, 'design');
+  assert.equal(before.missed, null);
+
+  const after = planFromCheckIn(events, 'community', position, true);
+  assert.equal(after.next.id, 'deploy');
+  assert.equal(after.missed.session.id, 'design');
+  assert.equal(after.missed.arrival, 680);
+  assert.deepEqual(ids(after.remaining), ['open-demo', 'club']);
+});
+
+test('a session in the same venue can start as soon as the break ends', () => {
+  const session = { id: 'local', start: 670, end: 700, location: 'Maker Lab', track: 'build' };
+  const result = planFromCheckIn([session], 'build', { time: 660, location: 'Maker Lab' }, true);
+  assert.equal(result.next.id, 'local');
+});
+
+test('a break that leaves no reachable sessions returns an empty agenda', () => {
+  const result = planFromCheckIn(events, 'community', { time: 860, location: 'Student Commons' }, true);
+  assert.equal(result.next, null);
+  assert.deepEqual(result.remaining, []);
+  assert.equal(result.missed.session.id, 'club');
+});
