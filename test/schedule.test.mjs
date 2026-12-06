@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { events } from '../app/events.js';
-import { makePlan, planFromCheckIn } from '../app/schedule.js';
+import { checkInArrival, makePlan, planFromCheckIn } from '../app/schedule.js';
 
 const ids = (plan) => plan.map(({ id }) => id);
 
@@ -34,6 +34,14 @@ test('the 11:00 check-in changes the next session when a break makes the walk to
   assert.equal(after.missed.session.id, 'design');
   assert.equal(after.missed.arrival, 680);
   assert.deepEqual(ids(after.remaining), ['open-demo', 'club']);
+});
+
+test('timeline reachability includes the break and accepts an arrival exactly at the start', () => {
+  const position = { time: 660, location: 'Maker Lab' };
+  const design = events.find(({ id }) => id === 'design');
+  assert.equal(checkInArrival(design, position, false), design.start);
+  assert.equal(checkInArrival(design, position, true), design.start + 10);
+  assert.equal(checkInArrival({ location: position.location }, position, true), 670);
 });
 
 test('a session in the same venue can start as soon as the break ends', () => {
