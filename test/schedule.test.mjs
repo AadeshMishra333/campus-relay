@@ -48,3 +48,17 @@ test('a break that leaves no reachable sessions returns an empty agenda', () => 
   assert.deepEqual(result.remaining, []);
   assert.equal(result.missed.session.id, 'club');
 });
+
+test('a finished recommendation supplies the time and venue for the next check-in', () => {
+  const first = planFromCheckIn(events, 'community', { time: 660, location: 'Maker Lab' }, true).next;
+  assert.equal(first.id, 'deploy');
+  const nextCheckIn = { time: first.end, location: first.location };
+  const result = planFromCheckIn(events, 'community', nextCheckIn, false);
+  assert.equal(result.next.id, 'open-demo');
+  assert.deepEqual(ids(result.remaining), ['club']);
+
+  const last = result.remaining[0];
+  const endOfDay = planFromCheckIn(events, 'community', { time: last.end, location: last.location }, false);
+  assert.equal(endOfDay.next, null);
+  assert.deepEqual(endOfDay.remaining, []);
+});

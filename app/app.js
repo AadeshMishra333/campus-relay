@@ -12,8 +12,13 @@ const checkIn = document.querySelector('#check-in');
 const checkInComplete = document.querySelector('#check-in-complete');
 const checkInStatus = document.querySelector('#check-in-status');
 const reset = document.querySelector('#check-in-reset');
-const finishedSession = events.find(({ id }) => id === 'prototype');
-const position = { time: finishedSession.end, location: finishedSession.location };
+const finishSession = document.querySelector('#finish-session');
+const restartDay = document.querySelector('#restart-day');
+const samplePosition = document.querySelector('#sample-position');
+const firstCheckpoint = events.find(({ id }) => id === 'prototype');
+const attended = new Set([firstCheckpoint.id]);
+let lastFinished = firstCheckpoint;
+let recommendedSession = null;
 let priority = 'community';
 let answer = null;
 
@@ -42,7 +47,7 @@ function renderSession(event, status) {
   return row;
 }
 
-function explainNext(next, missed) {
+function explainNext(next, missed, position) {
   if (missed) {
     const trip = missed.session.location === position.location ? 'the break' : 'the break and walk';
     return `After ${trip}, you’d reach ${missed.session.title} at ${clock(missed.arrival)}. It starts at ${clock(missed.session.start)}.`;
@@ -53,18 +58,26 @@ function explainNext(next, missed) {
 }
 
 function render() {
+  const position = { time: lastFinished.end, location: lastFinished.location };
   const { next, remaining, missed } = planFromCheckIn(events, priority, position, answer === 'yes');
+  recommendedSession = next;
   const selected = new Set(remaining.map(({ id }) => id));
   if (next) selected.add(next.id);
   nextHeading.textContent = next?.title ?? 'No next session';
   nextMeta.hidden = !next;
   nextMeta.textContent = next ? `${clock(next.start)} · ${next.location}` : '';
-  nextReason.textContent = explainNext(next, missed);
+  nextReason.textContent = explainNext(next, missed, position);
+  finishSession.hidden = !next;
+  samplePosition.textContent = `Finished ${lastFinished.title} · ${clock(position.time)} · ${position.location}`;
+  restartDay.hidden = attended.size === 1;
   summary.textContent = remaining.length === 1 ? '1 later session' : `${remaining.length} later sessions`;
   agenda.replaceChildren(...remaining.map((event) => renderSession(event, event.track === priority ? 'Priority' : '')));
-  catalogue.replaceChildren(...events.map((event) => renderSession(event, selected.has(event.id) ? 'In plan' : '')));
+  catalogue.replaceChildren(...events.map((event) => {
+    if (attended.has(event.id)) return renderSession(event, 'Attended');
+    return renderSession(event, selected.has(event.id) ? 'In plan' : '');
+  }));
 
-  checkIn.hidden = answer !== null;
+  checkIn.hidden = answer !== null || !next;
   checkInComplete.hidden = answer === null;
   const feedback = { yes: 'Break added.', no: 'Plan confirmed.', skip: 'Check-in skipped.' };
   checkInStatus.textContent = feedback[answer] ?? '';
@@ -97,7 +110,22 @@ reset.addEventListener('click', () => {
   render();
   checkIn.querySelector('button').focus();
 });
-document.querySelector('#sample-position').textContent = `Sample check-in · ${clock(position.time)} · ${position.location}`;
+finishSession.addEventListener('click', () => {
+  if (!recommendedSession) return;
+  lastFinished = recommendedSession;
+  attended.add(lastFinished.id);
+  answer = null;
+  render();
+  nextHeading.focus();
+});
+restartDay.addEventListener('click', () => {
+  lastFinished = firstCheckpoint;
+  attended.clear();
+  attended.add(firstCheckpoint.id);
+  answer = null;
+  render();
+  nextHeading.focus();
+});
 document.querySelector('#check-in-question').textContent = `Need a ${breakMinutes}-minute break?`;
 document.querySelector('#catalogue-count').textContent = `${events.length} sessions on the sample day`;
 document.querySelector('#travel-note').textContent = `Includes ${travelMinutes} minutes between different venues.`;

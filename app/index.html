@@ -33,21 +33,23 @@
         <h2 id="next-heading" tabindex="-1" aria-describedby="next-reason"></h2>
         <p id="next-meta" class="next-meta"></p>
         <p id="next-reason" class="next-reason"></p>
+        <button id="finish-session" class="action-button primary-button" type="button" hidden>Mark session finished</button>
       </div>
       <div class="check-in">
         <p id="sample-position" class="sample-position"></p>
         <fieldset id="check-in" class="check-in-options">
           <legend id="check-in-question"></legend>
           <div class="check-in-actions">
-            <button class="primary-button" type="button" data-answer="yes">Yes</button>
-            <button type="button" data-answer="no">No</button>
-            <button type="button" data-answer="skip">Skip</button>
+            <button class="action-button primary-button" type="button" data-answer="yes">Yes</button>
+            <button class="action-button" type="button" data-answer="no">No</button>
+            <button class="action-button" type="button" data-answer="skip">Skip</button>
           </div>
         </fieldset>
         <div id="check-in-complete" hidden>
           <p id="check-in-status" role="status"></p>
-          <button id="check-in-reset" type="button">Reset check-in</button>
+          <button id="check-in-reset" class="action-button" type="button">Reset check-in</button>
         </div>
+        <button id="restart-day" class="action-button" type="button" hidden>Restart sample day</button>
       </div>
     </section>
 
