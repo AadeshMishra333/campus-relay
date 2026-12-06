@@ -1,6 +1,6 @@
 # Campus Relay
 
-Campus Relay recommends the next campus session based on a student's priority, the current venue, and available time. The demo uses a fictional timetable and a resettable 11:00 AM check-in. A ten-minute break can change the recommendation and the remaining agenda.
+Campus Relay recommends the next campus session based on a student's priority, the current venue, and available time. The fictional demo begins with an 11:00 AM check-in. A ten-minute break can change the plan. Finishing a session moves the planner to that session's end time and venue.
 
 ## Run locally
 
@@ -11,7 +11,7 @@ npm test
 npm run dev
 ```
 
-Open [the local app](http://127.0.0.1:4173/). Select **Yes** at the check-in to see how the break changes the recommendation. Use **Reset check-in** to repeat the demo.
+Open [the local app](http://127.0.0.1:4173/). Select **Yes** to see how a break changes the recommendation, then **Mark session finished** to advance. Use **Restart sample day** to repeat the flow.
 
 ## Build and release
 
