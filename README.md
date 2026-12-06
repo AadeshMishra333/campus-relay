@@ -13,6 +13,8 @@ npm run dev
 
 Open [the local app](http://127.0.0.1:4173/). Select **Yes** to see how a break changes the recommendation, then **Mark session finished** to advance. Use **Restart sample day** to repeat the flow.
 
+Choose **My schedule** to add or edit activities by date. Save comma-separated goal keywords such as **React, teamwork** to prioritize activities with matching tags. Your dates, activities and goal are saved in this browser. The attendance checkpoint resets on reload.
+
 ## Build and release
 
 `npm run build` writes the static site to `dist/`. Run `npm run preview` to serve that build locally after stopping the dev server.

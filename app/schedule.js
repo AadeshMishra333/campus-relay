@@ -2,7 +2,15 @@ export const travelMinutes = 10;
 export const breakMinutes = 10;
 
 function travelBetween(from, to) {
-  return from === to ? 0 : travelMinutes;
+  return !from || from === to ? 0 : travelMinutes;
+}
+
+export function matchingTags(event, goal) {
+  return Array.isArray(goal) ? (event.tags ?? []).filter((tag) => goal.includes(tag)) : [];
+}
+
+export function matchesGoal(event, goal) {
+  return Array.isArray(goal) ? matchingTags(event, goal).length > 0 : event.track === goal;
 }
 
 export function checkInArrival(session, position, takeBreak) {
@@ -28,7 +36,7 @@ export function makePlan(events, track) {
       }
     }
 
-    const score = event.track === track ? 3 : 1;
+    const score = matchesGoal(event, track) ? 3 : 1;
     const next = { score: previous.score + score, events: [...previous.events, event] };
     bestEndingAt.push(next);
     if (next.score > best.score) best = next;

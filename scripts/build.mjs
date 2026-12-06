@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const source = new URL('../app/', import.meta.url);
 const destination = new URL('../dist/', import.meta.url);
-const assetNames = ['styles.css', 'app.js', 'events.js', 'schedule.js'];
+const assetNames = ['styles.css', 'app.js', 'events.js', 'schedule.js', 'personal.js', 'editor.js'];
 const assets = await Promise.all(assetNames.map(async (name) => [name, await readFile(new URL(name, source), 'utf8')]));
 const revision = createHash('sha256').update(JSON.stringify(assets)).digest('hex').slice(0, 12);
 const assetPaths = new Set(assetNames.map((name) => './' + name));
