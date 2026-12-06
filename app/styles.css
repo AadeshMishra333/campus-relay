@@ -71,6 +71,13 @@ h1, h2, h3, p { margin: 0; }
 .event-info h3 { font-weight: 700; font-size: .96rem; line-height: 1.3; }
 .event-info p { font-size: .8rem; margin-top: .2rem; }
 .event-status { font-size: .72rem; white-space: nowrap; color: var(--green); background: #e4efda; padding: .18rem .48rem; border-radius: .35rem; }
+.event--current { position: relative; background: #edf4e9; }
+.event--current::before { content: ''; position: absolute; top: 1.1rem; left: -.72rem; border-block: .33rem solid transparent; border-left: .47rem solid var(--green); }
+.event--current .event-status { color: white; background: var(--green); }
+.event--next .event-status { background: #deece4; font-weight: 700; }
+.event--unavailable .event-info h3, .event--unavailable .event-time .start { color: var(--muted); }
+.event--unavailable .event-status { color: #4b534a; background: #eef0ed; white-space: normal; max-width: 6rem; }
+.catalogue #timeline-position { font-weight: 700; color: var(--green); }
 .panel-note { padding: .75rem 1.2rem; border-top: 1px solid var(--rule); background: #f1f5ea; font-size: .84rem; color: var(--green); }
 
 @media (max-width: 52rem) {

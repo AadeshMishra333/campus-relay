@@ -1,5 +1,5 @@
 import { events, tracks } from './events.js';
-import { breakMinutes, planFromCheckIn, travelMinutes } from './schedule.js';
+import { breakMinutes, checkInArrival, planFromCheckIn, travelMinutes } from './schedule.js';
 
 const preferences = document.querySelector('#preferences');
 const agenda = document.querySelector('#agenda');
@@ -15,6 +15,7 @@ const reset = document.querySelector('#check-in-reset');
 const finishSession = document.querySelector('#finish-session');
 const restartDay = document.querySelector('#restart-day');
 const samplePosition = document.querySelector('#sample-position');
+const timelinePosition = document.querySelector('#timeline-position');
 const firstCheckpoint = events.find(({ id }) => id === 'prototype');
 const attended = new Set([firstCheckpoint.id]);
 let lastFinished = firstCheckpoint;
@@ -34,8 +35,9 @@ function clock(minutes) {
   return `${hour % 12 || 12}:${String(minutes % 60).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
 }
 
-function renderSession(event, status) {
-  const row = element('li', 'event');
+function renderSession(event, status, state = '') {
+  const row = element('li', state ? `event event--${state}` : 'event');
+  if (state === 'current') row.setAttribute('aria-current', 'step');
   const timing = element('div', 'event-time');
   timing.append(element('span', 'start', clock(event.start)), element('span', 'end', `to ${clock(event.end)}`));
 
@@ -59,7 +61,8 @@ function explainNext(next, missed, position) {
 
 function render() {
   const position = { time: lastFinished.end, location: lastFinished.location };
-  const { next, remaining, missed } = planFromCheckIn(events, priority, position, answer === 'yes');
+  const takeBreak = answer === 'yes';
+  const { next, remaining, missed } = planFromCheckIn(events, priority, position, takeBreak);
   recommendedSession = next;
   const selected = new Set(remaining.map(({ id }) => id));
   if (next) selected.add(next.id);
@@ -69,11 +72,16 @@ function render() {
   nextReason.textContent = explainNext(next, missed, position);
   finishSession.hidden = !next;
   samplePosition.textContent = `Finished ${lastFinished.title} · ${clock(position.time)} · ${position.location}`;
+  timelinePosition.textContent = `${clock(position.time)} · ${position.location}${takeBreak ? ` · Break until ${clock(position.time + breakMinutes)}` : ''}`;
   restartDay.hidden = attended.size === 1;
   summary.textContent = remaining.length === 1 ? '1 later session' : `${remaining.length} later sessions`;
   agenda.replaceChildren(...remaining.map((event) => renderSession(event, event.track === priority ? 'Priority' : '')));
   catalogue.replaceChildren(...events.map((event) => {
+    if (event.id === lastFinished.id) return renderSession(event, 'You are here', 'current');
     if (attended.has(event.id)) return renderSession(event, 'Attended');
+    if (event.start < position.time) return renderSession(event, event.end <= position.time ? 'Ended' : 'Started', 'unavailable');
+    if (checkInArrival(event, position, takeBreak) > event.start) return renderSession(event, 'Can’t reach in time', 'unavailable');
+    if (event.id === next?.id) return renderSession(event, 'Next up', 'next');
     return renderSession(event, selected.has(event.id) ? 'In plan' : '');
   }));
 

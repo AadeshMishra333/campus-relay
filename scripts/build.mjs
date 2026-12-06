@@ -1,11 +1,23 @@
-import { copyFile, mkdir } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const source = new URL('../app/', import.meta.url);
 const destination = new URL('../dist/', import.meta.url);
-await mkdir(destination, { recursive: true });
+const assetNames = ['styles.css', 'app.js', 'events.js', 'schedule.js'];
+const assets = await Promise.all(assetNames.map(async (name) => [name, await readFile(new URL(name, source), 'utf8')]));
+const revision = createHash('sha256').update(JSON.stringify(assets)).digest('hex').slice(0, 12);
+const assetPaths = new Set(assetNames.map((name) => './' + name));
 
-for (const filename of ['index.html', 'styles.css', 'app.js', 'events.js', 'schedule.js']) {
-  await copyFile(new URL(filename, source), new URL(filename, destination));
+function versionReferences(contents) {
+  return contents.replace(/(['"])(\.\/[^'"]+)\1/g, (match, quote, path) => {
+    return assetPaths.has(path) ? quote + path + '?v=' + revision + quote : match;
+  });
+}
+
+await mkdir(destination, { recursive: true });
+const entry = await readFile(new URL('index.html', source), 'utf8');
+for (const [name, contents] of [['index.html', entry], ...assets]) {
+  await writeFile(new URL(name, destination), versionReferences(contents));
 }
 
 console.log('Static site built in dist/.');

@@ -5,6 +5,10 @@ function travelBetween(from, to) {
   return from === to ? 0 : travelMinutes;
 }
 
+export function checkInArrival(session, position, takeBreak) {
+  return position.time + (takeBreak ? breakMinutes : 0) + travelBetween(position.location, session.location);
+}
+
 function fitsAfter(first, second) {
   return first.end + travelBetween(first.location, second.location) <= second.start;
 }
@@ -34,14 +38,13 @@ export function makePlan(events, track) {
 }
 
 export function planFromCheckIn(events, track, position, takeBreak) {
-  const arrivalAt = (session, pause) => position.time + pause + travelBetween(position.location, session.location);
-  const planAfter = (pause) => makePlan(events.filter((session) => arrivalAt(session, pause) <= session.start), track);
+  const planWithBreak = (pause) => makePlan(events.filter((session) => checkInArrival(session, position, pause) <= session.start), track);
 
-  const [previous, ...previousRemaining] = planAfter(0);
+  const [previous, ...previousRemaining] = planWithBreak(false);
   if (!takeBreak) return { next: previous ?? null, remaining: previousRemaining, missed: null };
 
-  const [next, ...remaining] = planAfter(breakMinutes);
-  const arrival = previous && arrivalAt(previous, breakMinutes);
+  const [next, ...remaining] = planWithBreak(true);
+  const arrival = previous && checkInArrival(previous, position, true);
   const missed = previous && arrival > previous.start ? { session: previous, arrival } : null;
   return { next: next ?? null, remaining, missed };
 }
