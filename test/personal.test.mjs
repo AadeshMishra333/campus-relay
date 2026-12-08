@@ -35,3 +35,10 @@ test('changing goal keywords reorders conflicting activities while keeping trave
   assert.equal(careerPlan.next.id, 'career');
   assert.deepEqual(careerPlan.remaining, []);
 });
+
+test('an activity matching more selected tags wins a conflict', () => {
+  const single = activityFromFields({ ...fields, tags: 'react' }, 'single');
+  const double = activityFromFields({ ...fields, tags: 'react, teamwork' }, 'double');
+  const result = planFromCheckIn([single, double], keywords('react, teamwork'), { time: 0, location: null }, false);
+  assert.equal(result.next.id, 'double');
+});

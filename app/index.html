@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Build a clash-free schedule for a campus activity day.">
+  <meta name="tag-suggestions-endpoint" content="">
   <title>Campus Relay — plan your day</title>
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.js"></script>
@@ -18,100 +19,142 @@
 
   <main class="shell" id="main">
     <section class="intro" aria-labelledby="title">
-      <h1 id="title">Plan your campus day.</h1>
-      <p>Choose what matters most. Get a schedule with time to walk between venues.</p>
-      <fieldset id="schedule-mode" class="preferences">
-        <legend>Schedule</legend>
+      <h1 id="title">What should I attend next?</h1>
+      <p>Find your next campus session, with time to walk.</p>
+    </section>
+    <section id="planner-fallback" class="panel planner-fallback" aria-labelledby="fallback-heading">
+      <h2 id="fallback-heading">Campus Relay hasn’t loaded</h2>
+      <p>Reload this page to try again. If the planner still doesn’t appear, check that JavaScript is enabled.</p>
+    </section>
+    <div id="planner" hidden>
+      <fieldset id="schedule-mode" class="preferences mode-switch">
+        <legend class="visually-hidden">Schedule</legend>
         <div class="choices">
           <label class="choice"><input type="radio" name="schedule-mode" value="sample" checked><span>Sample day</span></label>
           <label class="choice"><input type="radio" name="schedule-mode" value="personal"><span>My schedule</span></label>
         </div>
       </fieldset>
-      <fieldset id="sample-priority" class="preferences">
-        <legend>What’s your priority?</legend>
-        <div id="preferences" class="choices"></div>
-      </fieldset>
-    </section>
 
-    <section id="personal-editor" class="panel personal-editor" aria-labelledby="personal-heading" hidden>
-      <div class="personal-toolbar">
-        <h2 id="personal-heading">My schedule</h2>
-        <button id="add-activity" class="action-button primary-button" type="button">Add activity</button>
-      </div>
-      <div class="editor-fields">
-        <label>Schedule date <input id="personal-date" type="date" required></label>
-        <label hidden>Saved dates <select id="saved-dates"></select></label>
-      </div>
-      <form id="goal-form" class="goal-form">
-        <label>Goal keywords <input id="goal-keywords" maxlength="160" placeholder="e.g. React, teamwork" aria-describedby="goal-hint"></label>
-        <button class="action-button" type="submit">Save goal</button>
-        <p id="goal-hint">Use commas between keywords. Activities with matching tags get priority.</p>
-      </form>
-      <p id="editor-status" role="status"></p>
-      <form id="activity-form" class="activity-form" aria-labelledby="activity-form-heading" hidden>
-        <h3 id="activity-form-heading">Add activity</h3>
+      <section id="personal-editor" class="panel personal-editor" aria-labelledby="personal-heading" hidden>
+        <div class="personal-toolbar">
+          <h2 id="personal-heading">My schedule</h2>
+          <button id="add-activity" class="action-button primary-button" type="button">Add activity</button>
+        </div>
         <div class="editor-fields">
-          <label>Activity title <input name="title" required maxlength="90"></label>
-          <label>Venue <input name="location" required maxlength="90"></label>
-          <label>Start time <input name="start" type="time" required></label>
-          <label>End time <input name="end" type="time" required></label>
-          <label class="full-field">Description <textarea name="description" maxlength="600" rows="2"></textarea></label>
-          <label class="full-field">Activity tags <input name="tags" maxlength="160" placeholder="e.g. React, design"></label>
+          <label>Schedule date <input id="personal-date" type="date" required></label>
+          <label hidden>Saved dates <select id="saved-dates"></select></label>
         </div>
-        <p id="activity-error" role="alert"></p>
-        <div class="check-in-actions">
-          <button class="action-button primary-button" type="submit">Save activity</button>
-          <button id="cancel-activity" class="action-button" type="button">Cancel</button>
-        </div>
-      </form>
-    </section>
-
-    <section class="next-panel" aria-labelledby="next-heading">
-      <div class="next-details">
-        <p class="next-label">Next recommendation</p>
-        <h2 id="next-heading" tabindex="-1" aria-describedby="next-reason"></h2>
-        <p id="next-meta" class="next-meta"></p>
-        <p id="next-reason" class="next-reason"></p>
-        <button id="finish-session" class="action-button primary-button" type="button" hidden>Mark session finished</button>
-      </div>
-      <div class="check-in">
-        <p id="sample-position" class="sample-position"></p>
-        <fieldset id="check-in" class="check-in-options">
-          <legend id="check-in-question"></legend>
-          <div class="check-in-actions">
-            <button class="action-button primary-button" type="button" data-answer="yes">Yes</button>
-            <button class="action-button" type="button" data-answer="no">No</button>
-            <button class="action-button" type="button" data-answer="skip">Skip</button>
+        <button id="edit-priorities" class="action-button quiet-button" type="button" aria-controls="priority-editor" aria-expanded="false">Edit priorities</button>
+        <section id="priority-editor" aria-labelledby="priorities-heading" hidden>
+          <h3 id="priorities-heading">My priorities</h3>
+          <form id="goal-form" class="goal-form">
+            <label>Add priority keywords <input id="goal-keywords" maxlength="160" placeholder="e.g. React, teamwork" aria-describedby="goal-hint"></label>
+            <button class="action-button" type="submit">Add priorities</button>
+            <p id="goal-hint">Choose tags from your activities or add comma-separated keywords.</p>
+          </form>
+          <fieldset class="preferences active-priorities">
+            <legend>Active priorities</legend>
+            <div id="active-priorities" class="choices"></div>
+          </fieldset>
+          <fieldset id="personal-priority" class="preferences" hidden>
+            <legend>Choose your priority tags</legend>
+            <div id="priority-tags" class="choices"></div>
+          </fieldset>
+        </section>
+        <p id="editor-status" role="status"></p>
+        <form id="activity-form" class="activity-form" aria-labelledby="activity-form-heading" hidden>
+          <h3 id="activity-form-heading">Add activity</h3>
+          <div class="editor-fields">
+            <label>Activity title <input name="title" required maxlength="90"></label>
+            <label>Venue <input name="location" required maxlength="90"></label>
+            <label>Start time <input name="start" type="time" required></label>
+            <label>End time <input name="end" type="time" required></label>
+            <label class="full-field">Description <textarea name="description" maxlength="600" rows="2"></textarea></label>
+            <label class="full-field">Activity tags <input name="tags" maxlength="160" placeholder="e.g. React, design"></label>
+            <div class="full-field">
+              <button id="suggest-tags" class="action-button" type="button">Suggest tags with Gemini</button>
+              <p class="field-hint">In live mode, Gemini receives only the description. Choose which suggestions to keep.</p>
+              <p id="suggestion-status" role="status"></p>
+              <div id="suggested-tags" class="choices"></div>
+            </div>
           </div>
-        </fieldset>
-        <div id="check-in-complete" hidden>
-          <p id="check-in-status" role="status"></p>
-          <button id="check-in-reset" class="action-button" type="button">Reset check-in</button>
+          <p id="activity-error" role="alert"></p>
+          <div class="check-in-actions">
+            <button class="action-button primary-button" type="submit">Save activity</button>
+            <button id="cancel-activity" class="action-button" type="button">Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <div class="board">
+        <div class="decision">
+          <section class="next-panel" aria-labelledby="next-heading">
+            <p id="sample-position" class="sample-position"></p>
+            <div class="next-details">
+              <p class="next-label">Next recommendation</p>
+              <h2 id="next-heading" tabindex="-1" aria-describedby="next-meta next-reason"></h2>
+              <p id="next-meta" class="next-meta"></p>
+              <p id="next-reason" class="next-reason"></p>
+              <p id="plan-priorities" class="plan-priorities" hidden></p>
+            </div>
+            <div class="check-in">
+              <fieldset id="check-in" class="check-in-options" hidden>
+                <legend>Need a break before your next session?</legend>
+                <div class="check-in-actions">
+                  <button id="take-break" class="action-button primary-button" type="button" data-answer="yes"></button>
+                  <button class="action-button" type="button" data-answer="no">Keep going</button>
+                  <button class="action-button quiet-button" type="button" data-answer="skip">Dismiss check-in</button>
+                </div>
+              </fieldset>
+              <div id="check-in-complete" hidden>
+                <p id="check-in-status" role="status"></p>
+                <button id="check-in-reset" class="action-button" type="button">Reset check-in</button>
+              </div>
+              <button id="restart-day" class="action-button" type="button" hidden>Restart sample day</button>
+            </div>
+            <div class="next-actions">
+              <div class="session-actions">
+                <button id="finish-session" class="action-button" type="button" hidden>Mark session finished</button>
+                <button id="skip-session" class="action-button quiet-button" type="button" hidden>Skip session</button>
+              </div>
+              <p id="session-feedback" class="next-reason" role="status"></p>
+            </div>
+          </section>
+          <a id="view-timeline" class="action-button timeline-link" href="#catalogue-heading">View day timeline</a>
+          <fieldset id="sample-priority" class="preferences">
+            <legend>What’s your priority?</legend>
+            <div id="preferences" class="choices"></div>
+          </fieldset>
+
+          <section class="panel agenda" aria-labelledby="agenda-heading">
+            <div class="panel-head">
+              <h2 id="agenda-heading">Rest of your agenda</h2>
+              <p id="summary" role="status"></p>
+            </div>
+            <ol class="event-list agenda-list" id="agenda"></ol>
+            <p class="panel-note" id="travel-note"></p>
+          </section>
         </div>
-        <button id="restart-day" class="action-button" type="button" hidden>Restart sample day</button>
+
+        <section class="panel catalogue" aria-labelledby="catalogue-heading">
+          <div class="panel-head">
+            <h2 id="catalogue-heading" tabindex="-1">Day timeline</h2>
+            <p id="timeline-position"></p>
+            <p id="catalogue-count"></p>
+          </div>
+          <ol class="event-list" id="catalogue"></ol>
+        </section>
       </div>
-    </section>
-
-    <div class="board">
-      <section class="panel agenda" aria-labelledby="agenda-heading">
-        <div class="panel-head">
-          <h2 id="agenda-heading">Rest of your agenda</h2>
-          <p id="summary" role="status"></p>
-        </div>
-        <ol class="event-list agenda-list" id="agenda"></ol>
-        <p class="panel-note" id="travel-note"></p>
-      </section>
-
-      <section class="panel catalogue" aria-labelledby="catalogue-heading">
-        <div class="panel-head">
-          <h2 id="catalogue-heading">Day timeline</h2>
-          <p id="timeline-position"></p>
-          <p id="catalogue-count"></p>
-        </div>
-        <ol class="event-list" id="catalogue"></ol>
-      </section>
+      <dialog id="attendance-conflicts" aria-labelledby="conflict-heading" aria-describedby="conflict-intro">
+        <h2 id="conflict-heading">Change your plan?</h2>
+        <p id="conflict-intro"></p>
+        <ul id="conflict-list"></ul>
+        <form method="dialog" class="session-actions">
+          <button class="action-button" value="keep" autofocus>Keep current plan</button>
+          <button class="action-button primary-button" value="replace">Choose and replace</button>
+        </form>
+      </dialog>
     </div>
-    <noscript><p>Enable JavaScript to generate a schedule.</p></noscript>
   </main>
 </body>
 </html>

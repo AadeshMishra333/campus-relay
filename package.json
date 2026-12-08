@@ -5,9 +5,10 @@
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
-    "dev": "node scripts/preview.mjs app",
+    "dev": "node --env-file-if-exists=.env scripts/preview.mjs app",
+    "dev:mock": "node scripts/preview.mjs app --mock-tags",
     "test": "node --test",
     "build": "node scripts/build.mjs",
-    "preview": "node scripts/preview.mjs dist"
+    "preview": "node --env-file-if-exists=.env scripts/preview.mjs dist"
   }
 }
