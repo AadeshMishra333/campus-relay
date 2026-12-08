@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { geminiEndpoint } from './gemini-endpoint.mjs';
 
 const source = new URL('../app/', import.meta.url);
 const destination = new URL('../dist/', import.meta.url);
@@ -15,7 +16,11 @@ function versionReferences(contents) {
 }
 
 await mkdir(destination, { recursive: true });
-const entry = await readFile(new URL('index.html', source), 'utf8');
+let entry = await readFile(new URL('index.html', source), 'utf8');
+if (process.env.GEMINI_TAG_ENDPOINT) {
+  const endpoint = geminiEndpoint(process.env.GEMINI_TAG_ENDPOINT);
+  entry = entry.replace('name="tag-suggestions-endpoint" content=""', `name="tag-suggestions-endpoint" content="${endpoint}"`);
+}
 for (const [name, contents] of [['index.html', entry], ...assets]) {
   await writeFile(new URL(name, destination), versionReferences(contents));
 }

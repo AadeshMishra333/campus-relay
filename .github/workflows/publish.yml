@@ -25,7 +25,11 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm test
-      - run: npm run build
+      - run: |
+          node scripts/check-gemini.mjs
+          npm run build
+        env:
+          GEMINI_TAG_ENDPOINT: ${{ vars.GEMINI_TAG_ENDPOINT }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -21,11 +21,23 @@ function fitsAfter(first, second) {
   return first.end + travelBetween(first.location, second.location) <= second.start;
 }
 
-export function makePlan(events, track) {
+export function conflictReason(first, second) {
+  const [earlier, later] = first.start <= second.start ? [first, second] : [second, first];
+  if (earlier.end > later.start) return 'Times overlap';
+  if (!fitsAfter(earlier, later)) {
+    return 'Only ' + (later.start - earlier.end) + ' minutes to walk between venues. Allow ' + travelMinutes + ' minutes.';
+  }
+  return null;
+}
+
+export function makePlan(events, track, chosen) {
   const ordered = [...events].sort((left, right) => left.end - right.end || left.start - right.start);
   const empty = { score: 0, events: [] };
   const bestEndingAt = [];
   let best = empty;
+  // One explicit choice outweighs every recommendation score combined.
+  const choiceWeight = events.reduce((sum, event) =>
+    sum + (Array.isArray(track) ? 1 + 2 * matchingTags(event, track).length : 3), 1);
 
   // For each session, find the highest-scoring plan that can end with it.
   for (const [index, event] of ordered.entries()) {
@@ -36,7 +48,8 @@ export function makePlan(events, track) {
       }
     }
 
-    const score = matchesGoal(event, track) ? 3 : 1;
+    const matches = Array.isArray(track) ? matchingTags(event, track).length : Number(event.track === track);
+    const score = 1 + 2 * matches + (chosen?.has(event.id) ? choiceWeight : 0);
     const next = { score: previous.score + score, events: [...previous.events, event] };
     bestEndingAt.push(next);
     if (next.score > best.score) best = next;
@@ -45,8 +58,9 @@ export function makePlan(events, track) {
   return best.events;
 }
 
-export function planFromCheckIn(events, track, position, takeBreak) {
-  const planWithBreak = (pause) => makePlan(events.filter((session) => checkInArrival(session, position, pause) <= session.start), track);
+export function planFromCheckIn(events, track, position, takeBreak, skipped, chosen) {
+  const planWithBreak = (pause) => makePlan(events.filter((session) =>
+    !skipped?.has(session.id) && checkInArrival(session, position, pause) <= session.start), track, chosen);
 
   const [previous, ...previousRemaining] = planWithBreak(false);
   if (!takeBreak) return { next: previous ?? null, remaining: previousRemaining, missed: null };

@@ -1,8 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { createTagHandler } from './gemini.mjs';
 
 const directory = process.argv[2] === 'dist' ? 'dist' : 'app';
 const port = Number(process.env.PORT ?? 4173);
+const suggestTags = createTagHandler({
+  apiKey: process.env.GEMINI_API_KEY,
+  model: process.env.GEMINI_MODEL,
+  mock: process.argv.includes('--mock-tags'),
+});
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/index.html', ['index.html', 'text/html']],
@@ -11,12 +17,15 @@ const assets = new Map([
 ]);
 
 const server = createServer(async (request, response) => {
+  const path = request.url.split('?')[0];
+  if (path === '/api/tag-suggestions') return suggestTags(request, response);
+
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     response.writeHead(405, { Allow: 'GET, HEAD' }).end();
     return;
   }
 
-  const asset = assets.get(request.url.split('?')[0]);
+  const asset = assets.get(path);
   if (!asset) {
     response.writeHead(404).end('Page not found.');
     return;

@@ -1,9 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { events } from '../app/events.js';
-import { checkInArrival, makePlan, planFromCheckIn } from '../app/schedule.js';
+import { checkInArrival, conflictReason, makePlan, planFromCheckIn } from '../app/schedule.js';
 
 const ids = (plan) => plan.map(({ id }) => id);
+
+test('an explicit activity choice replaces both an overlap and a walking conflict', () => {
+  const first = { id: 'first', start: 600, end: 630, location: 'Hall', track: 'community' };
+  const second = { id: 'second', start: 650, end: 680, location: 'Hall', track: 'community' };
+  const choice = { id: 'choice', start: 635, end: 670, location: 'Lab', track: 'build' };
+  const later = { id: 'later', start: 690, end: 720, location: 'Hall', track: 'community' };
+  const sessions = [first, second, choice, later];
+  assert.deepEqual(ids(makePlan(sessions, 'community')), ['first', 'second', 'later']);
+  assert.match(conflictReason(choice, first), /Only 5 minutes/);
+  assert.equal(conflictReason(second, choice), 'Times overlap');
+  assert.equal(conflictReason(choice, later), null);
+  const result = planFromCheckIn(sessions, 'community', { time: 600, location: 'Hall' }, false, new Set(), new Set(['choice']));
+  assert.deepEqual(ids([result.next, ...result.remaining]), ['choice', 'later']);
+});
 
 test('switching priorities changes the whole schedule using the same catalogue', () => {
   assert.deepEqual(ids(makePlan(events, 'build')), ['prototype', 'deploy', 'portfolio', 'club']);
@@ -42,6 +56,19 @@ test('timeline reachability includes the break and accepts an arrival exactly at
   assert.equal(checkInArrival(design, position, false), design.start);
   assert.equal(checkInArrival(design, position, true), design.start + 10);
   assert.equal(checkInArrival({ location: position.location }, position, true), 670);
+});
+
+test('skipping the next or a later session replans from the same checkpoint', () => {
+  const position = { time: 660, location: 'Maker Lab' };
+  const skipped = new Set(['design', 'club']);
+  const result = planFromCheckIn(events, 'community', position, false, skipped);
+  assert.equal(result.next.id, 'deploy');
+  assert.deepEqual(ids(result.remaining), ['open-demo']);
+  assert.equal(position.time, 660);
+
+  skipped.delete('design');
+  assert.equal(planFromCheckIn(events, 'community', position, false, skipped).next.id, 'design');
+  assert.equal(planFromCheckIn(events, 'community', position, true, skipped).next.id, 'deploy');
 });
 
 test('a session in the same venue can start as soon as the break ends', () => {
